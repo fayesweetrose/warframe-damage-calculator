@@ -234,3 +234,35 @@
 @media(max-width:760px) {
   .hero-row { gap:18px; }
 }
+
+.quick-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px; }
+.quick-panel .panel-body { padding-bottom:16px; }
+.advanced-toggle { width:100%;margin-top:14px;padding:10px 12px;border:1px solid #43554e;border-radius:4px;background:#1b2828;color:#89d2b5;font:600 11px 'DM Mono',monospace; }
+.advanced-toggle:hover { background:#243533; }
+.advanced-settings { display:grid;gap:14px; }
+.copy-action { display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:8px 11px;border:1px solid #ffffff45;border-radius:4px;background:#ffffff12;color:#f3faf7;font-size:11px;font-weight:700;position:relative;z-index:1; }
+.copy-action:hover { background:#ffffff20; }
+.copy-action svg { width:14px;height:14px; }
+.result-disclosure { border-top:1px solid #2a373b; }
+.result-disclosure summary { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;color:#d8e4de;font:600 11px 'Space Grotesk',sans-serif;cursor:pointer;list-style:none; }
+.result-disclosure summary::-webkit-details-marker,.info-disclosure summary::-webkit-details-marker { display:none; }
+.result-disclosure summary:after,.info-disclosure summary:after { content:'＋';color:#82cfb1;font:14px 'DM Mono',monospace; }
+.result-disclosure[open] summary:after,.info-disclosure[open] summary:after { content:'−'; }
+.result-disclosure summary span { color:#a3b1aa;font:10px 'DM Mono',monospace; }
+.disclosure-content { padding:0 18px 15px; }
+.info-disclosure summary { list-style:none;cursor:pointer; }
+.info-disclosure summary .panel-kicker { margin-left:auto; }
+.info-disclosure[open] summary { border-bottom:1px solid #2a373b; }
+.info-disclosure .source-row { margin-top:14px; }
+.simple-footer { display:flex;justify-content:space-between;align-items:center;gap:14px;max-width:1600px;margin:0 auto;padding:0 clamp(18px,4vw,64px) 30px;color:#98a49e;font-size:10px;line-height:1.5; }
+.simple-footer a { flex:none;color:#84d4b5;text-decoration:none;font-weight:700; }
+.simple-footer a:hover { text-decoration:underline; }
+
+@media(max-width:760px) {
+  .right-stack { order:1; }
+  .simple-footer { flex-direction:column;align-items:flex-start;padding:0 14px 24px; }
+}
+@media(max-width:420px) {
+  .quick-grid { gap:12px 8px; }
+  .result-disclosure summary,.disclosure-content { padding-left:14px;padding-right:14px; }
+}

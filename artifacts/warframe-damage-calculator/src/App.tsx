@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Copy, RotateCcw, Crosshair, Shield, Info } from 'lucide-react';
+import { Copy, RotateCcw, Crosshair } from 'lucide-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
@@ -69,19 +69,40 @@ function AppHome() {
     window.setTimeout(()=>setToast(''),2600);
   };
   const reset = () => { setModel(fresh()); setAdvanced(false); };
-  const sampleWeapon = () => setModel(sample());
+  const sampleWeapon = () => { setModel(sample()); setAdvanced(true); };
   const toggleAdvanced = () => setAdvanced((v)=>!v);
+  const quickBaseDamage = model.baseDamageMode==='total'
+    ? model.totalDamage
+    : TYPES.reduce((sum,type)=>sum+Math.max(0,model.base[type]),0);
 
   return <main className="shell">
     <header className="topbar"><div className="brand"><div className="brand-mark"><span>WF</span></div><span>THE DAMAGE BENCH</span></div><span className="top-meta">WARFRAME THEORYCRAFT · LOCAL CALCULATOR</span></header>
     <div className="hero">
-      <div className="eyebrow">Transparent weapon modeling</div>
-       <div className="hero-row"><div><h1>Know what every number means.</h1><p>Build a damage profile, choose a target, and inspect the math behind every hit. No item database, hidden assumptions, or server calls. Preset values are illustrative; enter Arsenal stats for build-specific results.</p></div>
+      <div className="eyebrow">Warframe weapon damage</div>
+       <div className="hero-row"><div><h1>Estimate your damage.</h1><p>Enter a few weapon stats to get an instant estimate. Open detailed settings for damage types and target modifiers.</p></div>
         <div className="hero-actions"><button className="btn" data-testid="button-sample-weapon" onClick={sampleWeapon}><Crosshair/>Load sample build</button><button className="btn" data-testid="button-reset" onClick={reset}><RotateCcw/>Reset</button></div>
       </div>
     </div>
     <div className="layout">
       <div className="left-stack">
+        <section className="panel quick-panel">
+          <div className="panel-head"><div className="panel-title">Quick setup</div><span className="panel-kicker">EDIT TO UPDATE</span></div>
+          <div className="panel-body">
+            <div className="quick-grid">
+              <Field label="Base damage"><Numeric testId="input-quick-base-damage" value={quickBaseDamage} min={0} onChange={(value)=>setModel((previous)=>({...previous,baseDamageMode:'total',totalDamage:Math.max(0,value)}))}/></Field>
+              <Field label="Critical chance %"><Numeric testId="input-quick-crit-chance" value={model.critChance} min={0} onChange={(value)=>update('critChance',Math.max(0,value))}/></Field>
+              <Field label="Critical multiplier"><Numeric testId="input-quick-crit-multiplier" value={model.critMult} min={0} onChange={(value)=>update('critMult',Math.max(0,value))}/></Field>
+              <Field label="Multishot"><Numeric testId="input-quick-multishot" value={model.multishot} min={0} onChange={(value)=>update('multishot',Math.max(0,value))}/></Field>
+              <Field label="Fire rate / attacks per sec"><Numeric testId="input-quick-fire-rate" value={model.fireRate} min={0} onChange={(value)=>update('fireRate',Math.max(0,value))}/></Field>
+              <Field label="Armor (health only)"><Numeric testId="input-quick-armor" value={model.armor} min={0} onChange={(value)=>update('armor',Math.max(0,value))}/></Field>
+            </div>
+            <p className="micro-note">Quick mode starts with an even Impact / Puncture / Slash split. Detailed edits stay active when you close this section.</p>
+            <button className="advanced-toggle" type="button" data-testid="button-advanced-settings" aria-expanded={advanced} onClick={toggleAdvanced}>
+              {advanced ? 'Hide detailed settings' : 'Show detailed settings'}
+            </button>
+          </div>
+        </section>
+        {advanced && <div className="advanced-settings">
         <Section number="01" title="Weapon profile" kicker="INPUTS · MANUAL">
           <div className="field-grid two">
             <Field label="Build label"><TextField testId="input-weapon-name" value={model.weaponName} onChange={(v)=>update('weaponName',v)} placeholder="Name this build (optional)"/></Field>
@@ -135,7 +156,7 @@ function AppHome() {
             <div style={{marginTop:12}}><DamageGrid types={TYPES} group="damageMods" model={model} setType={setType} percent signed/></div>
             <p className="micro-note">Positive percent = weakness, negative percent = resistance. Modifier is applied per type after quantization; no faction or health-class lookup table is assumed.</p>
           </div>
-          <details className="advanced" open={advanced} onToggle={(e)=>{const isOpen=(e.currentTarget as HTMLDetailsElement).open;if(isOpen!==advanced)setAdvanced(isOpen);}}>
+            <details className="advanced">
             <summary data-testid="toggle-advanced-mode">Advanced modeled controls <span>{advanced?'ON':'OFF'}</span></summary>
             <div className="advanced-content">
               <div className="toggle-line"><span>Override armor multiplier</span><button type="button" className={`switch ${model.armorOverrideEnabled?'on':''}`} data-testid="toggle-armor-override" aria-label="Toggle armor mitigation override" aria-pressed={model.armorOverrideEnabled} onClick={()=>update('armorOverrideEnabled',!model.armorOverrideEnabled)} /></div>
@@ -144,6 +165,7 @@ function AppHome() {
             </div>
           </details>
         </Section>
+        </div>}
       </div>
       <aside className="right-stack">
         <section className="panel result-panel" aria-label="Live results">
@@ -151,20 +173,27 @@ function AppHome() {
             <div className="result-label">Expected burst DPS</div><div className="result-number" data-testid="result-dps">{fmt(result.dps)}</div>
             <div className="result-foot">{model.weaponName || 'Untitled weapon'} <span style={{opacity:.55}}> / </span> {model.enemyLabel || 'Target'}</div>
             <div className="metric-row"><div className="metric"><small>Per projectile</small><strong data-testid="result-per-projectile">{fmt(result.expectedProjectile)}</strong></div><div className="metric"><small>Per trigger</small><strong data-testid="result-per-shot">{fmt(result.expectedShot)}</strong></div><div className="metric"><small>Fire rate</small><strong>{fmt(model.fireRate,2)}<small style={{display:'inline',marginLeft:4}}>HZ</small></strong></div></div>
+            <button className="copy-action" data-testid="button-copy-results" onClick={copy}><Copy/>Copy results</button>
           </div>
-          <div className="result-section"><div className="result-section-title"><span>Critical tier outcomes</span><span className="panel-kicker">not capped at 100%</span></div>
-            {result.tierRows.map((r)=><div className="tier-row" key={r.tier} data-testid={`result-crit-tier-${r.tier}`}><span className="tier-name">{r.tier===0?'Normal':'Tier '+r.tier}</span><span className="tier-prob">{pct(r.prob)}</span><span className="tier-dmg">{fmt(r.damage)} damage</span></div>)}
-            <p className="micro-note">Tier multiplier = 1 + tier × (critical multiplier − 1). Expected value is probability weighted.</p>
-          </div>
-          <div className="result-section"><div className="result-section-title"><span>Damage by type</span><span className="panel-kicker">pre / post mitigation</span></div>
-            <div style={{overflowX:'auto'}}><table className="type-table"><thead><tr><th>Type</th><th>Quantized</th><th>Pre-mit.</th><th>Final</th></tr></thead><tbody>
-              {result.byType.length ? result.byType.map((r)=><tr key={r.type} data-testid={`result-damage-${r.type.toLowerCase().replaceAll(' ','-')}`}><td><span className="dot" style={{display:'inline-block',marginRight:6,background:COLORS[r.type]}}/>{r.type}</td><td>{fmt(r.quantized)}</td><td>{fmt(r.pre)}</td><td><strong>{fmt(r.final)}</strong></td></tr>) : <tr><td colSpan={4}>Enter base damage to see type outcomes.</td></tr>}
-            </tbody></table></div>
-            <p className="micro-note">Pre-mitigation is after ordinary weapon and faction multipliers. Final is after type modifier, armor for non-Slash health damage, and general DR.</p>
-          </div>
+          <details className="result-disclosure">
+            <summary data-testid="toggle-crit-outcomes">Critical tier outcomes <span>Details</span></summary>
+            <div className="disclosure-content">
+              {result.tierRows.map((r)=><div className="tier-row" key={r.tier} data-testid={`result-crit-tier-${r.tier}`}><span className="tier-name">{r.tier===0?'Normal':'Tier '+r.tier}</span><span className="tier-prob">{pct(r.prob)}</span><span className="tier-dmg">{fmt(r.damage)} damage</span></div>)}
+              <p className="micro-note">Tier multiplier = 1 + tier × (critical multiplier − 1). Expected value is probability weighted.</p>
+            </div>
+          </details>
+          <details className="result-disclosure">
+            <summary data-testid="toggle-damage-breakdown">Damage by type <span>Details</span></summary>
+            <div className="disclosure-content">
+              <div style={{overflowX:'auto'}}><table className="type-table"><thead><tr><th>Type</th><th>Quantized</th><th>Pre-mit.</th><th>Final</th></tr></thead><tbody>
+                {result.byType.length ? result.byType.map((r)=><tr key={r.type} data-testid={`result-damage-${r.type.toLowerCase().replaceAll(' ','-')}`}><td><span className="dot" style={{display:'inline-block',marginRight:6,background:COLORS[r.type]}}/>{r.type}</td><td>{fmt(r.quantized)}</td><td>{fmt(r.pre)}</td><td><strong>{fmt(r.final)}</strong></td></tr>) : <tr><td colSpan={4}>Enter base damage to see type outcomes.</td></tr>}
+              </tbody></table></div>
+              <p className="micro-note">Final damage includes type modifiers, armor for non-Slash health damage, and general reduction.</p>
+            </div>
+          </details>
         </section>
-        <section className="panel">
-          <div className="panel-head"><div className="panel-title"><span className="num">↳</span>Calculation trace</div><span className="panel-kicker">live derivation</span></div>
+        <details className="panel info-disclosure">
+          <summary className="panel-head" data-testid="toggle-calculation-details"><span className="panel-title">Calculation details & limitations</span><span className="panel-kicker">FORMULAS · SOURCE</span></summary>
           <div className="panel-body">
             <div className="trace-list">
               <div className="trace-step"><span><strong>Base pool:</strong> {fmt(model.baseDamageMode==='total'?model.totalDamage:TYPES.reduce((s,t)=>s+Math.max(0,model.base[t]),0))} damage. Quantization scale = base / 32 = {fmt(result.scale,4)}.</span></div>
@@ -177,18 +206,12 @@ function AppHome() {
             {result.warnings.map((w,i)=><div className="warning" key={i} data-testid={`warning-${i}`}><strong>Model note.</strong> {w}</div>)}
             <div className="warning"><strong>Not modeled:</strong> status DoTs and proc inheritance, boss attenuation, body-part/headshot multipliers, falloff, melee stance/combo, Overguard, and automatic enemy type tables. DPS assumes a steady trigger cadence; reload, charge, ammo and downtime are excluded.</div>
             <div className="warning"><strong>Quantization caveat:</strong> The Wiki calculation page is actively being worked on and contains a conflicting statement about non-elemental damage bonuses vs. quantization. This bench follows the page summary rules above; treat edge-case quantization as uncertain.</div>
+            <div className="source-row"><span>Enemy attributes and type modifiers are manual inputs.</span><a href="https://wiki.warframe.com/w/Damage/Calculation" target="_blank" rel="noreferrer" data-testid="link-wiki-source">Open Wiki source ↗</a></div>
           </div>
-        </section>
-        <section className="panel"><div className="panel-body">
-          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,marginBottom:13}}>
-            <div><div className="panel-title" style={{fontSize:12}}><Shield size={15} color="#367861"/>Source & assumptions</div><p className="micro-note" style={{marginTop:6}}>Core equations are source-backed; enemy attributes, damage modifiers, and build inputs are estimates supplied by you.</p></div>
-            <button className="btn" data-testid="button-copy-results" onClick={copy}><Copy/>Copy results</button>
-          </div>
-          <div className="source-row"><span>Wiki snapshot supplied for this model: 2026-12-21. Special enemies and future patches may differ.</span><a href="https://wiki.warframe.com/w/Damage/Calculation" target="_blank" rel="noreferrer" data-testid="link-wiki-source">Damage calculation Wiki ↗</a></div>
-          <div className="patch-note"><Info size={12} style={{verticalAlign:'-2px',marginRight:5}}/>This tool does not infer enemy type tables or item stats. Use explicit manual inputs for every target modifier. Health class, faction, and level are labels only unless represented by a manual value above.</div>
-        </div></section>
+        </details>
       </aside>
     </div>
+    <footer className="simple-footer"><span>Direct-hit estimate; special enemies and future patches can differ. Status effects and other complex mechanics are not modeled.</span><a href="https://wiki.warframe.com/w/Damage/Calculation" target="_blank" rel="noreferrer" data-testid="link-wiki-footer">Damage calculation Wiki ↗</a></footer>
     {toast && <div className="copy-toast" role="status" data-testid="status-copy">{toast}</div>}
   </main>;
 }
