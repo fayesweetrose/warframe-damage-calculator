@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Warframe Damage Calculator"
+description = "A live, transparent weapon damage calculator for Warframe. Compare weapon damage, mods, critical tiers, multishot, enemy defenses, and estimated DPS with a step-by-step formula trace."
+version = "1.0.0"
+id = "artifacts/warframe-damage-calculator"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23464
+
+[services.development]
+run = "pnpm --filter @workspace/warframe-damage-calculator run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/warframe-damage-calculator", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/warframe-damage-calculator/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23464"
+BASE_PATH = "/"
