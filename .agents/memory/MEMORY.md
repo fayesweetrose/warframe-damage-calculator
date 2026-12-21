@@ -1,0 +1,1 @@
+- [Fresh artifact installs](fresh-artifact-installs.md) — New workspace artifacts may require refreshing the pnpm lockfile before dependencies can be installed.

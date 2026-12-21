@@ -56,7 +56,7 @@ export type Model = {
 };
 
 export const createDefaultModel = (): Model => ({
-  weaponName: "",
+  weaponName: "Example build",
   baseDamageMode: "total",
   totalDamage: 100,
   base: emptyTypes(),
@@ -72,9 +72,9 @@ export const createDefaultModel = (): Model => ({
   enemyFaction: "Unspecified",
   enemyLabel: "Training target",
   enemyLevel: 100,
-  healthClass: "Flesh",
+  healthClass: "Manual target class",
   targetLayer: "Health",
-  armor: 300,
+  armor: 0,
   damageMods: emptyTypes(),
   generalDR: 0,
   armorOverrideEnabled: false,

@@ -15,17 +15,16 @@ import {
   TYPES,
   type DamageType,
   type Model,
-  type TypeMap,
 } from '@/lib/calculator';
 
 const queryClient = new QueryClient();
-const COLORS: TypeMap = {Impact:'#df8b5e',Puncture:'#d3b85b',Slash:'#b34f47',Heat:'#db613f',Cold:'#67a8c4',Electricity:'#d2bb4a',Toxin:'#76a66c',Blast:'#b68d59',Radiation:'#d7b14c',Gas:'#89a36f',Magnetic:'#7b83ae',Viral:'#aa6d9b',Corrosive:'#81a963',Void:'#d1c6a4',Tau:'#91a6a1'};
+const COLORS: Record<DamageType, string> = {Impact:'#df8b5e',Puncture:'#d3b85b',Slash:'#b34f47',Heat:'#db613f',Cold:'#67a8c4',Electricity:'#d2bb4a',Toxin:'#76a66c',Blast:'#b68d59',Radiation:'#d7b14c',Gas:'#89a36f',Magnetic:'#7b83ae',Viral:'#aa6d9b',Corrosive:'#81a963',Void:'#d1c6a4',Tau:'#91a6a1'};
 const fresh = (): Model => createDefaultModel();
 const sample = (): Model => ({
-  ...fresh(), weaponName:'Soma Prime · sample build', totalDamage:12, physicalDistribution:{Impact:10, Puncture:10, Slash:80},
+  ...fresh(), weaponName:'Illustrative rifle build', totalDamage:12, physicalDistribution:{Impact:10, Puncture:10, Slash:80},
   physicalBonus:{Impact:0,Puncture:0,Slash:0}, elementalBonus:{...emptyTypes(),Viral:1.65}, weaponBonus:1.65,
   factionBonus:0,critChance:30,critMult:3,multishot:2.2,fireRate:15.83,
-  enemyFaction:'Grineer',enemyLabel:'Armored test unit',enemyLevel:100,healthClass:'Ferrite armor',armor:300,
+  enemyFaction:'Sample / manual',enemyLabel:'Armored sample target',enemyLevel:100,healthClass:'Ferrite armor (manual)',armor:300,
   targetLayer:'Health',
   damageMods:emptyTypes(),
 });
@@ -33,9 +32,9 @@ const fmt = (v: number, digits=2) => new Intl.NumberFormat('en-US',{maximumFract
 const pct = (v: number) => `${fmt(v*100,1)}%`;
 const clampInput = (v: string) => v === '' ? 0 : Number(v);
 
-function Tip({ children }: {children:string}) { return <span className="tip" tabIndex={0} data-tip={children} aria-label={children}>i</span>; }
+function Tip({ children, testId }: {children:string;testId:string}) { return <span className="tip" tabIndex={0} data-testid={testId} data-tip={children} aria-label={children}>i</span>; }
 function Field({label,tip,children}: {label:string;tip?:string;children:ReactNode}) {
-  return <label><span className="field-label">{label}{tip && <Tip>{tip}</Tip>}</span>{children}</label>;
+  return <label><span className="field-label">{label}{tip && <Tip testId={`tooltip-${label.toLowerCase().replaceAll(' ','-')}`}>{tip}</Tip>}</span>{children}</label>;
 }
 function Numeric({testId,value,onChange,step='any',min}: {testId:string;value:number;onChange:(v:number)=>void;step?:string;min?:number}) {
   return <input className="input" data-testid={testId} type="number" value={Number.isFinite(value)?value:0} step={step} min={min} onChange={(e)=>onChange(clampInput(e.target.value))}/>;
@@ -77,8 +76,8 @@ function AppHome() {
     <header className="topbar"><div className="brand"><div className="brand-mark"><span>WF</span></div><span>THE DAMAGE BENCH</span></div><span className="top-meta">WARFRAME THEORYCRAFT · LOCAL CALCULATOR</span></header>
     <div className="hero">
       <div className="eyebrow">Transparent weapon modeling</div>
-      <div className="hero-row"><div><h1>Know what every number means.</h1><p>Build a damage profile, choose a target, and inspect the math behind every hit. No item database, hidden assumptions, or server calls.</p></div>
-        <div className="hero-actions"><button className="btn" data-testid="button-sample-weapon" onClick={sampleWeapon}><Crosshair/>Load sample weapon</button><button className="btn" data-testid="button-reset" onClick={reset}><RotateCcw/>Reset</button></div>
+       <div className="hero-row"><div><h1>Know what every number means.</h1><p>Build a damage profile, choose a target, and inspect the math behind every hit. No item database, hidden assumptions, or server calls. Preset values are illustrative; enter Arsenal stats for build-specific results.</p></div>
+        <div className="hero-actions"><button className="btn" data-testid="button-sample-weapon" onClick={sampleWeapon}><Crosshair/>Load sample build</button><button className="btn" data-testid="button-reset" onClick={reset}><RotateCcw/>Reset</button></div>
       </div>
     </div>
     <div className="layout">
